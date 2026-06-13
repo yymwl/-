@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>欢迎使用音乐免网络APP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Microsoft YaHei', monospace;
+        }
+
+        body {
+            background: #000512;
+            color: #00eaff;
+            min-height: 100vh;
+            padding: 12px;
+            overflow-x: hidden;
+            /* 全局网格背景 + 动态扫描线 */
+            background-image: 
+                linear-gradient(rgba(0, 140, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 140, 255, 0.05) 1px, transparent 1px);
+            background-size: 28px 28px;
+            position: relative;
+        }
+
+        /* 全局扫描动画 */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00eaff, transparent);
+            animation: scan 4s linear infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; opacity: 0.8; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 8px #00eaff, 0 0 16px #0099ff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 头部标题栏 */
+        .header {
+            text-align: center;
+            padding: 20px;
+            border: 1px solid #0088cc;
+            border-radius: 12px;
+            background: rgba(0, 25, 60, 0.5);
+            box-shadow: 0 0 25px rgba(0, 180, 255, 0.35), inset 0 0 20px rgba(0,150,255,0.15);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: clamp(18px, 4vw, 34px);
+            letter-spacing: 6px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #90dfff;
+            font-size: clamp(12px, 2vw, 15px);
+        }
+
+        .top-info {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px 30px;
+            margin-top: 15px;
+            font-size: clamp(11px, 2vw, 14px);
+        }
+
+        /* 主网格：电脑多列 / 手机单列 自动适配 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+        }
+
+        /* 通用面板 */
+        .panel {
+            background: rgba(0, 20, 50, 0.55);
+            border: 1px solid #0099dd;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 0 18px rgba(0, 170, 255, 0.25), inset 0 0 10px rgba(0,130,255,0.1);
+            transition: 0.3s;
+        }
+
+        .panel:hover {
+            box-shadow: 0 0 28px rgba(0, 200, 255, 0.4);
+        }
+
+        .panel-title {
+            font-size: clamp(14px, 2vw, 17px);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed rgba(0,190,255,0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 状态指示灯 */
+        .light {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #2ecc71;
+            box-shadow: 0 0 10px #2ecc71;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* 数据行 */
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: clamp(12px, 2vw, 14px);
+            border-bottom: 1px solid rgba(0,170,230,0.18);
+        }
+
+        .data-row:last-child {
+            border: none;
+        }
+
+        .data-val {
+            color: #ffffff;
+            font-weight: bold;
+            text-shadow: 0 0 6px #00eaff;
+        }
+
+        /* 进度条 */
+        .progress-wrap {
+            margin: 14px 0;
+        }
+
+        .progress-bg {
+            width: 100%;
+            height: 20px;
+            background: #00152b;
+            border-radius: 6px;
+            border: 1px solid #0077aa;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #0077ff, #00eaff);
+            transition: 0.4s ease;
+        }
+
+        /* 波形图容器 */
+        .wave-box {
+            width: 100%;
+            height: 80px;
+            background: #001224;
+            border-radius: 6px;
+            margin: 12px 0;
+            border: 1px solid #0077aa;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 跨列面板 */
+        .col-full {
+            grid-column: 1 / -1;
+        }
+
+        /* 日志面板 */
+        .log-panel {
+            height: 280px;
+            overflow-y: auto;
+        }
+
+        .log-line {
+            font-size: clamp(11px, 2vw, 13px);
+            line-height: 1.7;
+            color: #c0e8ff;
+            padding: 2px 0;
+        }
+
+        /* 列表项 */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: clamp(11px, 2vw, 13px);
+        }
+
+        .status-online { color: #2ecc71; text-shadow: 0 0 4px #2ecc71; }
+        .status-warn { color: #f39c12; text-shadow: 0 0 4px #f39c12; }
+        .status-error { color: #e74c3c; text-shadow: 0 0 4px #e74c3c; }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-thumb { background: #0088cc; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: #001429; }
+
+        /* 警报闪烁效果 */
+        .alert-flash {
+            animation: alertFlash 1s infinite;
+        }
+        @keyframes alertFlash {
+            0%,100% { border-color: #0099dd; }
+            50% { border-color: #e74c3c; box-shadow: 0 0 20px #e74c3c; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部标题 -->
+        <div class="header glow-text">
+            <h1>BYU工作室</h1>
+            <p>音乐免网络 | 全维度实时监控平台 BYU工作团队V0.0.64</p>
+            <div class="top-info">
+                <div>系统时间：<span id="localTime">00:00:00</span></div>
+                <div>运行时长：<span id="runTime">00:00:00</span></div>
+                <div>集群总负载：<span id="clusterLoad">0.00</span></div>
+                <div>在线节点：<span id="nodeOnline">0</span> / 16</div>
+                <div>安全告警：<span id="warnNum">0</span></div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- CPU 监控 + 动态波形 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>CPU 处理器</div>
+                <div class="progress-wrap">
+                    <div class="data-row"><span>整体使用率</span><span class="data-val" id="cpuUse">0%</span></div>
+                    <div class="progress-bg"><div class="progress-bar" id="cpuBar" style="width:0%"></div></div>
+                </div>
+                <div class="wave-box">
+                    <canvas id="cpuWave"></canvas>
+                </div>
+                <div class="data-row"><span>核心1负载</span><span class="data-val" id="core1">0%</span></div>
+                <div class="data-row"><span>核心2负载</span><span class="data-val" id="core2">0%</span></div>
+                <div class="data-row"><span>CPU温度</span><span class="data-val" id="cpuTemp">0 ℃</span></div>
+                <div class="data-row"><span>实时主频</span><span class="data-val" id="cpuFreq">0 GHz</span></div>
+                <div class="data-row"><span>硬件中断</span><span class="data-val" id="cpuIrq">0 /s</span></div>
+            </div>
+
+            <!-- 内存监控 + 波形 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>内存 / 交换分区</div>
+                <div class="progress-wrap">
+                    <div class="data-row"><span>物理内存使用率</span><span class="data-val" id="memUse">0%</span></div>
+                    <div class="progress-bg"><div class="progress-bar" id="memBar" style="width:0%"></div></div>
+                </div>
+                <div class="wave-box">
+                    <canvas id="memWave"></canvas>
+                </div>
+                <div class="data-row"><span>总内存</span><span class="data-val">64.0 GB</span></div>
+                <div class="data-row"><span>已用内存</span><span class="data-val" id="memUsed">0 GB</span></div>
+                <div class="data-row"><span>空闲内存</span><span class="data-val" id="memFree">0 GB</span></div>
+                <div class="data-row"><span>交换分区占用</span><span class="data-val" id="swapUse">0%</span></div>
+                <div class="data-row"><span>内存读写速度</span><span class="data-val" id="memSpeed">0 GB/s</span></div>
+            </div>
+
+            <!-- 磁盘阵列 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>RAID 磁盘阵列</div>
+                <div class="progress-wrap">
+                    <div class="data-row"><span>阵列使用率</span><span class="data-val" id="diskUse">0%</span></div>
+                    <div class="progress-bg"><div class="progress-bar" id="diskBar" style="width:0%"></div></div>
+                </div>
+                <div class="wave-box">
+                    <canvas id="diskWave"></canvas>
+                </div>
+                <div class="data-row"><span>总容量</span><span class="data-val">12.0 TB</span></div>
+                <div class="data-row"><span>已用空间</span><span class="data-val" id="diskUsed">0 TB</span></div>
+                <div class="data-row"><span>剩余空间</span><span class="data-val" id="diskFree">0 TB</span></div>
+                <div class="data-row"><span>读写IOPS</span><span class="data-val" id="diskIO">0 IOPS</span></div>
+                <div class="data-row"><span>磁盘温度</span><span class="data-val" id="diskTemp">0 ℃</span></div>
+            </div>
+
+            <!-- 网络流量 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>全网流量监控</div>
+                <div class="wave-box">
+                    <canvas id="netWave"></canvas>
+                </div>
+                <div class="data-row"><span>上行速率</span><span class="data-val" id="netUp">0 Mb/s</span></div>
+                <div class="data-row"><span>下行速率</span><span class="data-val" id="netDown">0 Mb/s</span></div>
+                <div class="data-row"><span>总连接数</span><span class="data-val" id="netConn">0</span></div>
+                <div class="data-row"><span>TCP连接</span><span class="data-val" id="tcpConn">0</span></div>
+                <div class="data-row"><span>网络延迟</span><span class="data-val" id="netPing">0 ms</span></div>
+                <div class="data-row"><span>丢包率</span><span class="data-val" id="netLoss">0 %</span></div>
+            </div>
+
+            <!-- 供电散热 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>供电 & 散热系统</div>
+                <div class="data-row"><span>主路电压</span><span class="data-val" id="vol1">0 V</span></div>
+                <div class="data-row"><span>备用电压</span><span class="data-val" id="vol2">0 V</span></div>
+                <div class="data-row"><span>整机功耗</span><span class="data-val" id="powerTotal">0 W</span></div>
+                <div class="data-row"><span>电源负载</span><span class="data-val" id="powerLoad">0%</span></div>
+                <div class="data-row"><span>风扇转速</span><span class="data-val" id="fanSpeed">0 RPM</span></div>
+                <div class="data-row"><span>进风温度</span><span class="data-val" id="inTemp">0 ℃</span></div>
+                <div class="data-row"><span>出风温度</span><span class="data-val" id="outTemp">0 ℃</span></div>
+            </div>
+
+            <!-- 进程与会话 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>进程 & 用户会话</div>
+                <div class="data-row"><span>总进程数</span><span class="data-val" id="procTotal">0</span></div>
+                <div class="data-row"><span>守护进程</span><span class="data-val" id="procDaemon">0</span></div>
+                <div class="data-row"><span>活跃线程</span><span class="data-val" id="threadAct">0</span></div>
+                <div class="data-row"><span>在线用户</span><span class="data-val" id="userOnline">0</span></div>
+                <div class="data-row"><span>SSH远程会话</span><span class="data-val" id="sshSession">0</span></div>
+                <div class="data-row"><span>任务队列</span><span class="data-val" id="taskQueue">0</span></div>
+                <div class="data-row"><span>系统调用频率</span><span class="data-val" id="sysCall">0 /s</span></div>
+            </div>
+
+            <!-- 端口监听 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>端口监听状态</div>
+                <div class="list-item"><span>80 HTTP</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>443 HTTPS</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>22 SSH</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>3306 MySQL</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>6379 Redis</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>8080 代理</span><span class="data-val status-online">正常监听</span></div>
+                <div class="list-item"><span>21 FTP</span><span class="data-val status-warn">空闲</span></div>
+            </div>
+
+            <!-- 集群节点 -->
+            <div class="panel">
+                <div class="panel-title"><span class="light"></span>集群节点状态</div>
+                <div class="data-row"><span>主节点状态</span><span class="data-val status-online">运行正常</span></div>
+                <div class="data-row"><span>节点01负载</span><span class="data-val" id="node1Load">0%</span></div>
+                <div class="data-row"><span>节点02负载</span><span class="data-val" id="node2Load">0%</span></div>
+                <div class="data-row"><span>节点03负载</span><span class="data-val" id="node3Load">0%</span></div>
+                <div class="data-row"><span>节点04负载</span><span class="data-val" id="node4Load">0%</span></div>
+                <div class="data-row"><span>集群同步延迟</span><span class="data-val" id="clusterDelay">0 ms</span></div>
+                <div class="data-row"><span>数据校验</span><span class="data-val status-online">校验通过</span></div>
+            </div>
+
+            <!-- 核心服务 通栏 -->
+            <div class="panel col-full">
+                <div class="panel-title"><span class="light"></span>核心服务运行总览</div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    <div class="list-item"><span>Nginx Web服务</span><span class="data-val status-online">运行中</span></div>
+                    <div class="list-item"><span>MySQL 数据库</span><span class="data-val status-online">运行中</span></div>
+                    <div class="list-item"><span>Redis 缓存</span><span class="data-val status-online">运行中</span></div>
+                    <div class="list-item"><span>消息队列 MQ</span><span class="data-val status-online">运行中</span></div>
+                    <div class="list-item"><span>防火墙服务</span><span class="data-val status-online">已启用</span></div>
+                    <div class="list-item"><span>入侵检测</span><span class="data-val status-online">防护中</span></div>
+                    <div class="list-item"><span>定时任务</span><span class="data-val status-warn">等待执行</span></div>
+                    <div class="list-item"><span>数据备份</span><span class="data-val status-warn">空闲</span></div>
+                </div>
+            </div>
+
+            <!-- 系统日志 通栏 -->
+            <div class="panel col-full log-panel">
+                <div class="panel-title"><span class="light"></span>系统实时运行日志</div>
+                <div id="logArea"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const startTime = Date.now();
+        const logArea = document.getElementById('logArea');
+        const logPool = [
+            "系统内核调度正常，进程切换稳定",
+            "网卡流量收发正常，数据包校验无误",
+            "RAID阵列读写均衡，磁盘健康状态良好",
+            "内存碎片自动回收完成，资源释放正常",
+            "防火墙规则持续生效，无异常外部访问",
+            "远程连接会话保持，身份权限校验通过",
+            "CPU温控策略生效，风扇转速自适应调节",
+            "数据库连接池空闲充足，查询响应稳定",
+            "集群节点数据同步完成，一致性校验通过",
+            "系统自检全部项目通过，硬件状态健康",
+            "SSL证书校验正常，加密通信链路稳定",
+            "负载均衡分发正常，流量分配均衡"
+        ];
+
+        // 波形图数据缓存
+        const waveData = {
+            cpu: [], mem: [], disk: [], net: []
+        };
+        const MAX_WAVE_LEN = 60;
+
+        // 随机数值
+        function rnd(min, max, dec = 0) {
+            return (Math.random() * (max - min) + min).toFixed(dec);
+        }
+
+        // 格式化时分秒
+        function formatTime(ms) {
+            let s = Math.floor(ms / 1000);
+            let h = String(Math.floor(s / 3600)).padStart(2, '0');
+            let m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            let sec = String(s % 60).padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        }
+
+        // 添加日志
+        function pushLog() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+            const txt = logPool[Math.floor(Math.random() * logPool.length)];
+            logArea.innerHTML += `<div class="log-line">[${timeStr}] ${txt}</div>`;
+            logArea.scrollTop = logArea.scrollHeight;
+            if (logArea.children.length > 45) logArea.removeChild(logArea.firstChild);
+        }
+
+        // 绘制波形
+        function drawWave(canvasId, dataArr, color1, color2) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+
+            ctx.clearRect(0, 0, w, h);
+            if (dataArr.length < 2) return;
+
+            // 渐变
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, color1);
+            grad.addColorStop(1, color2);
+
+            ctx.beginPath();
+            ctx.moveTo(0, h - (dataArr[0] / 100) * h);
+            const step = w / (dataArr.length - 1);
+
+            for (let i = 1; i < dataArr.length; i++) {
+                const x = i * step;
+                const y = h - (dataArr[i] / 100) * h;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // 描边
+            ctx.beginPath();
+            ctx.moveTo(0, h - (dataArr[0] / 100) * h);
+            for (let i = 1; i < dataArr.length; i++) {
+                const x = i * step;
+                const y = h - (dataArr[i] / 100) * h;
+                ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = "#00eaff";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        // 全局数据更新
+        function updateAll() {
+            const now = new Date();
+            document.getElementById('localTime').innerText = now.toLocaleTimeString();
+            const runMs = Date.now() - startTime;
+            document.getElementById('runTime').innerText = formatTime(runMs);
+
+            // CPU
+            let cpuU = parseFloat(rnd(30, 70, 1));
+            waveData.cpu.push(cpuU);
+            if (waveData.cpu.length > MAX_WAVE_LEN) waveData.cpu.shift();
+            document.getElementById('cpuUse').innerText = cpuU + "%";
+            document.getElementById('cpuBar').style.width = cpuU + "%";
+            document.getElementById('core1').innerText = rnd(28, 65, 0) + "%";
+            document.getElementById('core2').innerText = rnd(25, 62, 0) + "%";
+            document.getElementById('cpuTemp').innerText = rnd(39, 63, 0) + " ℃";
+            document.getElementById('cpuFreq').innerText = rnd(2.5, 3.9, 2) + " GHz";
+            document.getElementById('cpuIrq').innerText = rnd(120, 350, 0) + " /s";
+
+            // 内存
+            let memU = parseFloat(rnd(42, 75, 1));
+            waveData.mem.push(memU);
+            if (waveData.mem.length > MAX_WAVE_LEN) waveData.mem.shift();
+            document.getElementById('memUse').innerText = memU + "%";
+            document.getElementById('memBar').style.width = memU + "%";
+            let memUsed = (64 * memU / 100).toFixed(2);
+            let memFree = (64 - memUsed).toFixed(2);
+            document.getElementById('memUsed').innerText = memUsed + " GB";
+            document.getElementById('memFree').innerText = memFree + " GB";
+            document.getElementById('swapUse').innerText = rnd(2, 12, 0) + "%";
+            document.getElementById('memSpeed').innerText = rnd(4.2, 9.6, 2) + " GB/s";
+
+            // 磁盘
+            let diskU = parseFloat(rnd(53, 68, 1));
+            waveData.disk.push(diskU);
+            if (waveData.disk.length > MAX_WAVE_LEN) waveData.disk.shift();
+            document.getElementById('diskUse').innerText = diskU + "%";
+            document.getElementById('diskBar').style.width = diskU + "%";
+            document.getElementById('diskUsed').innerText = rnd(6.2, 8.1, 2) + " TB";
+            document.getElementById('diskFree').innerText = rnd(3.8, 5.7, 2) + " TB";
+            document.getElementById('diskIO').innerText = rnd(2200, 4800, 0) + " IOPS";
+            document.getElementById('diskTemp').innerText = rnd(34, 47, 0) + " ℃";
+
+            // 网络
+            let netVal = parseFloat(rnd(20, 80, 1));
+            waveData.net.push(netVal);
+            if (waveData.net.length > MAX_WAVE_LEN) waveData.net.shift();
+            document.getElementById('netUp').innerText = rnd(15, 48, 1) + " Mb/s";
+            document.getElementById('netDown').innerText = rnd(42, 98, 1) + " Mb/s";
+            document.getElementById('netConn').innerText = rnd(35, 86, 0);
+            document.getElementById('tcpConn').innerText = rnd(28, 72, 0);
+            document.getElementById('netPing').innerText = rnd(7, 32, 0) + " ms";
+            document.getElementById('netLoss').innerText = rnd(0.01, 0.25, 2) + " %";
+
+            // 供电散热
+            document.getElementById('vol1').innerText = rnd(219, 223, 1) + " V";
+            document.getElementById('vol2').innerText = rnd(218, 222, 1) + " V";
+            document.getElementById('powerTotal').innerText = rnd(190, 280, 0) + " W";
+            document.getElementById('powerLoad').innerText = rnd(38, 62, 0) + "%";
+            document.getElementById('fanSpeed').innerText = rnd(2300, 3900, 0) + " RPM";
+            document.getElementById('inTemp').innerText = rnd(29, 38, 0) + " ℃";
+            document.getElementById('outTemp').innerText = rnd(38, 52, 0) + " ℃";
+
+            // 进程会话
+            document.getElementById('procTotal').innerText = rnd(180, 260, 0);
+            document.getElementById('procDaemon').innerText = rnd(65, 110, 0);
+            document.getElementById('threadAct').innerText = rnd(620, 950, 0);
+            document.getElementById('userOnline').innerText = rnd(6, 22, 0);
+            document.getElementById('sshSession').innerText = rnd(3, 11, 0);
+            document.getElementById('taskQueue').innerText = rnd(12, 36, 0);
+            document.getElementById('sysCall').innerText = rnd(6000, 12000, 0) + " /s";
+
+            // 集群节点
+            document.getElementById('node1Load').innerText = rnd(26, 58, 0) + "%";
+            document.getElementById('node2Load').innerText = rnd(24, 55, 0) + "%";
+            document.getElementById('node3Load').innerText = rnd(29, 61, 0) + "%";
+            document.getElementById('node4Load').innerText = rnd(27, 57, 0) + "%";
+            document.getElementById('clusterDelay').innerText = rnd(2, 12, 0) + " ms";
+            document.getElementById('nodeOnline').innerText = rnd(14, 16, 0);
+
+            // 全局负载 & 告警
+            document.getElementById('clusterLoad').innerText = rnd(1.2, 2.8, 2);
+            document.getElementById('warnNum').innerText = rnd(0, 2, 0);
+
+            // 绘制四条波形图
+            drawWave("cpuWave", waveData.cpu, "rgba(0,234,255,0.4)", "rgba(0,234,255,0.05)");
+            drawWave("memWave", waveData.mem, "rgba(0,255,200,0.4)", "rgba(0,255,200,0.05)");
+            drawWave("diskWave", waveData.disk, "rgba(255,220,0,0.4)", "rgba(255,220,0,0.05)");
+            drawWave("netWave", waveData.net, "rgba(150,100,255,0.4)", "rgba(150,100,255,0.05)");
+        }
+
+        // 启动定时器
+        updateAll();
+        pushLog();
+        setInterval(updateAll, 1000);
+        setInterval(pushLog, 1200);
+
+        // 窗口大小变化重绘波形
+        window.addEventListener('resize', () => {
+            setTimeout(() => {
+                drawWave("cpuWave", waveData.cpu, "rgba(0,234,255,0.4)", "rgba(0,234,255,0.05)");
+                drawWave("memWave", waveData.mem, "rgba(0,255,200,0.4)", "rgba(0,255,200,0.05)");
+                drawWave("diskWave", waveData.disk, "rgba(255,220,0,0.4)", "rgba(255,220,0,0.05)");
+                drawWave("netWave", waveData.net, "rgba(150,100,255,0.4)", "rgba(150,100,255,0.05)");
+            }, 200);
+        });
+    </script>
+</body>
+</html>
